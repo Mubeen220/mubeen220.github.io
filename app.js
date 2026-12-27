@@ -26,19 +26,17 @@
     })});
   });
 
-  /* hero loop: respect reduced motion, pause when off screen */
+  /* hero loop: the photo shows until the whole clip is downloaded, so it never stops halfway */
   var hv=d.querySelector('.hero-video');
-  if(hv){
-    var rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    /* start only once enough is loaded to play without stopping */
-    var seen=true,ready=hv.readyState>3,go=function(){var p=hv.play();if(p&&p.catch)p.catch(function(){})};
-    if(rm){hv.removeAttribute('autoplay');hv.pause()}
-    else if('IntersectionObserver' in window){new IntersectionObserver(function(es){es.forEach(function(x){
-      seen=x.isIntersecting;if(!seen)hv.pause();else if(ready)go()})},{threshold:.05}).observe(hv)}
+  if(hv&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){
+    var seen=true,ready=false,go=function(){if(ready&&seen&&!d.hidden){var p=hv.play();if(p&&p.catch)p.catch(function(){})}},
+      url=window.matchMedia&&matchMedia('(max-width:900px)').matches?hv.dataset.small:hv.dataset.wide,
+      use=function(src){hv.preload='auto';hv.src=src;ready=true;go()};
+    if(window.fetch&&window.URL&&URL.createObjectURL)fetch(url,{priority:'high'}).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){use(URL.createObjectURL(b))}).catch(function(){use(url)});
+    else use(url);
+    if('IntersectionObserver' in window)new IntersectionObserver(function(es){es.forEach(function(x){seen=x.isIntersecting;if(seen)go();else hv.pause()})},{threshold:.05}).observe(hv);
+    d.addEventListener('visibilitychange',go);
   }
-
-  if(hv&&!rm)hv.addEventListener('canplaythrough',function(){ready=true;if(seen&&hv.paused)go()});
-  if(hv&&!rm)d.addEventListener('visibilitychange',function(){if(!d.hidden&&seen&&ready&&hv.paused)go()});
 
   if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}})},{threshold:.08});
     d.querySelectorAll('.reveal').forEach(function(x){io.observe(x)})}else{d.querySelectorAll('.reveal').forEach(function(x){x.classList.add('in')})}
