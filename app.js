@@ -30,10 +30,15 @@
   var hv=d.querySelector('.hero-video');
   if(hv){
     var rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    /* start only once enough is loaded to play without stopping */
+    var seen=true,ready=hv.readyState>3,go=function(){var p=hv.play();if(p&&p.catch)p.catch(function(){})};
     if(rm){hv.removeAttribute('autoplay');hv.pause()}
     else if('IntersectionObserver' in window){new IntersectionObserver(function(es){es.forEach(function(x){
-      if(x.isIntersecting){var p=hv.play();if(p&&p.catch)p.catch(function(){})}else hv.pause()})},{threshold:.05}).observe(hv)}
+      seen=x.isIntersecting;if(!seen)hv.pause();else if(ready)go()})},{threshold:.05}).observe(hv)}
   }
+
+  if(hv&&!rm)hv.addEventListener('canplaythrough',function(){ready=true;if(seen&&hv.paused)go()});
+  if(hv&&!rm)d.addEventListener('visibilitychange',function(){if(!d.hidden&&seen&&ready&&hv.paused)go()});
 
   if('IntersectionObserver' in window){var io=new IntersectionObserver(function(es){es.forEach(function(x){if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target)}})},{threshold:.08});
     d.querySelectorAll('.reveal').forEach(function(x){io.observe(x)})}else{d.querySelectorAll('.reveal').forEach(function(x){x.classList.add('in')})}
